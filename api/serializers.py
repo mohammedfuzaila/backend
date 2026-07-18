@@ -9,6 +9,7 @@ from .models import (
 class HeroSectionSerializer(serializers.ModelSerializer):
     profile_image_url = serializers.SerializerMethodField()
     resume_file_url = serializers.SerializerMethodField()
+    video_file_url = serializers.SerializerMethodField()
 
     class Meta:
         model = HeroSection
@@ -28,6 +29,14 @@ class HeroSectionSerializer(serializers.ModelSerializer):
             if request:
                 return request.build_absolute_uri(obj.resume_file.url)
             return obj.resume_file.url
+        return None
+
+    def get_video_file_url(self, obj):
+        if obj.video_file:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.video_file.url)
+            return obj.video_file.url
         return None
 
 

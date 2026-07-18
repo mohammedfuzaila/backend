@@ -15,6 +15,11 @@ from django.db import OperationalError, ProgrammingError, connection
 
 logger = logging.getLogger(__name__)
 
+from django.utils import timezone
+from django.db.models.functions import TruncMonth
+from django.db.models import Count
+import calendar
+
 from django_filters.rest_framework import DjangoFilterBackend
 
 from rest_framework import permissions, status, viewsets
@@ -25,7 +30,7 @@ from rest_framework.views import APIView
 from .models import (
     AboutSection, BlogPost, Certificate, ContactMessage, Experience,
     HeroSection, Project, SeoSettings, Service, SiteSettings, Skill,
-    SocialLink, Testimonial,
+    SocialLink, Testimonial, SiteVisit
 )
 from .serializers import (
     AboutSectionSerializer, BlogPostSerializer, CertificateSerializer,
@@ -398,6 +403,20 @@ class DashboardStatsView(APIView):
 
     def get(self, request):
         try:
+            now = timezone.now()
+            visits = SiteVisit.objects.annotate(month_ts=TruncMonth('timestamp')).values('month_ts').annotate(views=Count('id')).order_by('month_ts')
+            
+            visit_dict = {v['month_ts'].month: v['views'] for v in visits if v['month_ts']}
+            
+            chart_data = []
+            for i in range(5, -1, -1):
+                m = (now.month - i - 1) % 12 + 1
+                month_abbr = calendar.month_abbr[m]
+                chart_data.append({
+                    'month': month_abbr,
+                    'views': visit_dict.get(m, 0)
+                })
+
             data = {
                 'total_projects': Project.objects.count(),
                 'total_skills': Skill.objects.count(),
@@ -407,6 +426,7 @@ class DashboardStatsView(APIView):
                 'published_blogs': BlogPost.objects.filter(is_published=True).count(),
                 'total_testimonials': Testimonial.objects.count(),
                 'total_certificates': Certificate.objects.count(),
+                'chartData': chart_data,
             }
             return Response(data)
         except (OperationalError, ProgrammingError):
@@ -419,7 +439,17 @@ class DashboardStatsView(APIView):
                 'published_blogs': 0,
                 'total_testimonials': 0,
                 'total_certificates': 0,
+                'chartData': [],
             })
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def track_visit(request):
+    try:
+        SiteVisit.objects.create()
+        return Response({'status': 'recorded'})
+    except (OperationalError, ProgrammingError):
+        return Response({'status': 'ignored'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 @api_view(['PATCH'])

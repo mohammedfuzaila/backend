@@ -8,6 +8,7 @@ class HeroSection(models.Model):
     subtitle = models.TextField(default='Crafting web experiences with precision and creativity.')
     resume_file = models.FileField(upload_to='resume/', blank=True, null=True)
     profile_image = models.ImageField(upload_to='hero/', blank=True, null=True)
+    video_file = models.FileField(upload_to='hero/', blank=True, null=True, help_text='Upload an MP4 or WEBM video for the hero background')
     cta_primary_text = models.CharField(max_length=100, default='View Projects')
     cta_secondary_text = models.CharField(max_length=100, default='Download Resume')
     show_open_to_work = models.BooleanField(default=True, help_text='Show the Open to Work badge in the Hero section')
@@ -256,3 +257,12 @@ class MediaFile(models.Model):
 
     class Meta:
         verbose_name = 'Media File'
+
+class SiteVisit(models.Model):
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Site Visit'
+
+    def __str__(self):
+        return f"Visit on {self.timestamp}"
