@@ -99,6 +99,47 @@ def test_contact_submission_saves_dispatches_email_and_rate_limits(
     assert read_resp.json() == {"status": "marked as read"}
 
 
+def test_contact_dispatches_via_resend_when_api_key_set(
+    client: TestClient, monkeypatch
+):
+    captured: list[dict] = []
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+    def fake_post(url, *, headers=None, json=None, timeout=10):
+        captured.append({"url": url, "headers": headers, "json": json})
+        return FakeResponse()
+
+    import httpx
+
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_fake_key_123")
+    monkeypatch.setenv("RESEND_FROM_EMAIL", "Portfolio Contact <onboarding@resend.dev>")
+    monkeypatch.setenv("RECIPIENT_EMAIL", "owner@example.com")
+    get_settings.cache_clear()
+    monkeypatch.setattr(httpx, "post", fake_post)
+
+    resp = client.post(
+        "/api/contact/",
+        json={
+            "name": "Hiring Manager",
+            "email": "hm@example.com",
+            "subject": "Role",
+            "message": "Interested in chatting.",
+        },
+        headers={"X-Forwarded-For": "203.0.113.8"},
+    )
+    assert resp.status_code == 201
+    assert len(captured) == 1
+    assert captured[0]["url"] == "https://api.resend.com/emails"
+    assert captured[0]["headers"]["Authorization"] == "Bearer re_test_fake_key_123"
+    assert captured[0]["json"]["to"] == ["owner@example.com"]
+    assert captured[0]["json"]["reply_to"] == "hm@example.com"
+
+
 def test_visit_and_track_events_plus_admin_stats(
     client: TestClient, admin_headers: dict[str, str]
 ):

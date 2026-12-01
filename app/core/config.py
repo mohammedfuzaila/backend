@@ -36,7 +36,11 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7)
     PORTFOLIO_CACHE_TTL_SECONDS: int = Field(default=60)
 
-    # Brevo SMTP settings (same env var names as legacy Django config)
+    # Resend HTTPS API (preferred on Render; falls back to SMTP if RESEND_API_KEY is empty)
+    RESEND_API_KEY: str = Field(default="")
+    RESEND_FROM_EMAIL: str = Field(default="Portfolio Contact <onboarding@resend.dev>")
+
+    # SMTP fallback settings (Brevo or Gmail App Password)
     EMAIL_HOST: str = Field(default="smtp-relay.brevo.com")
     EMAIL_PORT: int = Field(default=587)
     EMAIL_HOST_USER: str = Field(default="")
