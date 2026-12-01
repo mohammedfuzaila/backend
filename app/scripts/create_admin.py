@@ -6,9 +6,9 @@ import sys
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.database import get_session_factory
+from app.core.security import hash_password, validate_password_strength
+from app.db.session import get_session_factory
 from app.models import AdminUser
-from app.security import hash_password, validate_password_strength
 
 
 def create_admin_from_env() -> int:

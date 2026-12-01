@@ -8,15 +8,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
-from app.config import get_settings
-from app.rate_limit import limiter
-from app.routers import analytics as analytics_router
-from app.routers import auth as auth_router
-from app.routers import contact as contact_router
-from app.routers import media as media_router
-from app.routers import public as public_router
-from app.routers import resources as resources_router
-from app.routers import sections as sections_router
+from app.api.routes import analytics as analytics_router
+from app.api.routes import auth as auth_router
+from app.api.routes import contact as contact_router
+from app.api.routes import media as media_router
+from app.api.routes import public as public_router
+from app.api.routes import resources as resources_router
+from app.api.routes import sections as sections_router
+from app.core.config import get_settings
+from app.core.rate_limit import limiter
 
 logger = logging.getLogger(__name__)
 

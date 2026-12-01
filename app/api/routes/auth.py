@@ -8,10 +8,19 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.dependencies import require_authenticated_admin
+from app.core.dependencies import require_authenticated_admin
+from app.core.rate_limit import failed_login_limiter, get_client_ip
+from app.core.security import (
+    DUMMY_HASH,
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    hash_password,
+    validate_password_strength,
+    verify_password,
+)
+from app.db.session import get_db
 from app.models import AdminUser, RefreshToken
-from app.rate_limit import failed_login_limiter, get_client_ip
 from app.schemas.auth import (
     ChangePasswordRequest,
     ChangePasswordResponse,
@@ -20,15 +29,6 @@ from app.schemas.auth import (
     LogoutResponse,
     RefreshRequest,
     TokenPairResponse,
-)
-from app.security import (
-    DUMMY_HASH,
-    create_access_token,
-    create_refresh_token,
-    decode_token,
-    hash_password,
-    validate_password_strength,
-    verify_password,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])

@@ -4,9 +4,9 @@ import jwt
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.core.security import decode_token
+from app.db.session import get_db
 from app.models import AdminUser
-from app.security import decode_token
 
 
 def _extract_bearer_token(request: Request) -> str | None:

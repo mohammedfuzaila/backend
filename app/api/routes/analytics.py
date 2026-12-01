@@ -12,8 +12,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.dependencies import require_authenticated_admin
+from app.core.dependencies import require_authenticated_admin
+from app.core.rate_limit import limiter
+from app.db.session import get_db
 from app.models import (
     AdminUser,
     AnalyticsEvent,
@@ -26,7 +27,6 @@ from app.models import (
     Skill,
     Testimonial,
 )
-from app.rate_limit import limiter
 from app.schemas.analytics import TrackEventRequest, VisitCreateRequest
 
 router = APIRouter(prefix="/api", tags=["analytics"])

@@ -15,13 +15,13 @@ os.environ.setdefault("FRONTEND_URL", "https://fuzailscript.netlify.app")
 os.environ.setdefault("TESTING", "True")
 os.environ.setdefault("DEBUG", "True")
 
-from app.cache import clear_portfolio_cache
-from app.config import get_settings
-from app.database import Base, get_engine, get_session_factory, reset_engine
+from app.core.cache import clear_portfolio_cache
+from app.core.config import get_settings
+from app.core.rate_limit import failed_login_limiter, limiter
+from app.core.security import create_access_token, hash_password
+from app.db.session import Base, get_engine, get_session_factory, reset_engine
 from app.main import create_app
 from app.models import AdminUser
-from app.rate_limit import failed_login_limiter, limiter
-from app.security import create_access_token, hash_password
 
 
 @pytest.fixture()

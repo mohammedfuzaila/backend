@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from app.database import get_session_factory
+from app.db.session import get_session_factory
 from app.models import (
     AboutSection,
     Experience,

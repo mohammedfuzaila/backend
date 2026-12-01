@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from app.core.security import verify_password
 from app.models import (
     AboutSection,
     AdminUser,
@@ -25,7 +26,6 @@ from app.models import (
 )
 from app.scripts.create_admin import create_admin_from_env
 from app.scripts.import_django_dump import import_dump
-from app.security import verify_password
 
 DATA_EXPORT_PATH = Path(__file__).resolve().parents[2] / "legacy" / "data_export.json"
 DJANGO_BASELINE_PATH = Path(__file__).resolve().parents[1] / "comparison" / "django_responses.json"

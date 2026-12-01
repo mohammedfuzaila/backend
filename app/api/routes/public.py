@@ -10,10 +10,10 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.cache import get_portfolio_cache, set_portfolio_cache
-from app.config import get_settings
-from app.database import get_db
-from app.dependencies import get_current_user_optional
+from app.core.cache import get_portfolio_cache, set_portfolio_cache
+from app.core.config import get_settings
+from app.core.dependencies import get_current_user_optional
+from app.db.session import get_db
 from app.models import (
     AboutSection,
     AdminUser,

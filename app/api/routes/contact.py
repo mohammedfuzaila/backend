@@ -9,12 +9,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.dependencies import require_authenticated_admin
-from app.email import send_contact_email
+from app.core.dependencies import require_authenticated_admin
+from app.core.rate_limit import limiter
+from app.db.session import get_db
 from app.models import AdminUser, ContactMessage
-from app.rate_limit import limiter
 from app.schemas.contact import ContactCreateRequest, ContactPatchRequest, serialize_contact
+from app.services.email import send_contact_email
 
 router = APIRouter(prefix="/api", tags=["contact"])
 

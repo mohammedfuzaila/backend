@@ -55,7 +55,7 @@ def test_contact_submission_saves_dispatches_email_and_rate_limits(
     monkeypatch.setenv("EMAIL_HOST_USER", "sender@example.com")
     monkeypatch.setenv("EMAIL_HOST_PASSWORD", "fake-smtp-pass")
     monkeypatch.setenv("RECIPIENT_EMAIL", "owner@example.com")
-    from app.config import get_settings
+    from app.core.config import get_settings
 
     get_settings.cache_clear()
     monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)

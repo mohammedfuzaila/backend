@@ -14,8 +14,8 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.cache import clear_portfolio_cache
-from app.database import get_session_factory
+from app.core.cache import clear_portfolio_cache
+from app.db.session import get_session_factory
 from app.models import (
     AboutSection,
     AnalyticsEvent,

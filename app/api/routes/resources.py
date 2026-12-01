@@ -9,9 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.cache import clear_portfolio_cache
-from app.database import get_db
-from app.dependencies import get_current_user_optional, require_authenticated_admin
+from app.core.cache import clear_portfolio_cache
+from app.core.dependencies import get_current_user_optional, require_authenticated_admin
+from app.db.session import get_db
 from app.models import (
     AdminUser,
     BlogPost,
@@ -33,12 +33,12 @@ from app.schemas.portfolio import (
     serialize_social_link,
     serialize_testimonial,
 )
-from app.storage.postgres import PostgresMediaStorage
-from app.uploads import (
+from app.services.uploads import (
     IMAGE_EXTS,
     parse_flexible_payload,
     validate_and_save_upload,
 )
+from app.storage.postgres import PostgresMediaStorage
 
 SKILL_CATEGORIES = {
     "languages",

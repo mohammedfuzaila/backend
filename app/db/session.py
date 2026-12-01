@@ -3,13 +3,10 @@
 from collections.abc import Generator
 
 from sqlalchemy import Engine, create_engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.config import get_settings
-
-
-class Base(DeclarativeBase):
-    """Declarative base for all portfolio and auth ORM models."""
+from app.core.config import get_settings
+from app.db.base import Base  # noqa: F401
 
 
 def build_engine(database_url: str | None = None) -> Engine:

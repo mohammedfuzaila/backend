@@ -9,9 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.cache import clear_portfolio_cache
-from app.database import get_db
-from app.dependencies import require_authenticated_admin
+from app.core.cache import clear_portfolio_cache
+from app.core.dependencies import require_authenticated_admin
+from app.db.session import get_db
 from app.models import AboutSection, AdminUser, HeroSection, SeoSettings, SiteSettings
 from app.schemas.portfolio import (
     serialize_about,
@@ -19,14 +19,14 @@ from app.schemas.portfolio import (
     serialize_seo,
     serialize_site_settings,
 )
-from app.storage.postgres import PostgresMediaStorage
-from app.uploads import (
+from app.services.uploads import (
     IMAGE_EXTS,
     PDF_EXTS,
     VIDEO_EXTS,
     parse_flexible_payload,
     validate_and_save_upload,
 )
+from app.storage.postgres import PostgresMediaStorage
 
 router = APIRouter(prefix="/api", tags=["sections"])
 
