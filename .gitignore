@@ -16,6 +16,7 @@ env/
 
 # Database
 db.sqlite3
+*.sqlite3
 
 # Media uploads (served separately in production)
 media/
@@ -39,3 +40,8 @@ Thumbs.db
 # OS
 .DS_Store
 Thumbs.db
+
+
+# Database data exports (contains user/contact data)
+data_export.json
+legacy/

@@ -7,7 +7,9 @@ from .views import (
     ExperienceViewSet, CertificateViewSet, TestimonialViewSet,
     BlogPostViewSet, ContactMessageViewSet, SocialLinkViewSet,
     SeoSettingsView, SiteSettingsView, ServiceViewSet,
-    DashboardStatsView, mark_message_read, health_check, track_visit
+    PortfolioBootstrapView, DashboardStatsView, LogoutView, ChangePasswordView,
+    mark_message_read, health_check, track_visit, track_event,
+    sitemap_xml, robots_txt
 )
 
 router = DefaultRouter()
@@ -22,13 +24,19 @@ router.register(r'social-links', SocialLinkViewSet, basename='social-link')
 router.register(r'services', ServiceViewSet, basename='service')
 
 urlpatterns = [
-    # Health check (public, no auth)
+    # Health check, SEO & analytics (public, no auth)
     path('health/', health_check, name='health'),
     path('visit/', track_visit, name='track-visit'),
+    path('track/', track_event, name='track-event'),
+    path('portfolio/', PortfolioBootstrapView.as_view(), name='portfolio-bootstrap'),
+    path('sitemap.xml', sitemap_xml, name='sitemap-xml'),
+    path('robots.txt', robots_txt, name='robots-txt'),
 
     # JWT Auth
     path('auth/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('auth/logout/', LogoutView.as_view(), name='auth_logout'),
+    path('auth/change-password/', ChangePasswordView.as_view(), name='change_password'),
 
     # Singleton sections
     path('hero/', HeroSectionView.as_view(), name='hero'),

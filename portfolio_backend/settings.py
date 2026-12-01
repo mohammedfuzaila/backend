@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     # Third party
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'django_filters',
     # Local
@@ -103,7 +104,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # STORAGES replaces the deprecated STATICFILES_STORAGE setting (Django 4.2+)
 STORAGES = {
     'default': {
-        'BACKEND': 'api.storage.DatabaseStorage',
+        'BACKEND': os.getenv('DEFAULT_FILE_STORAGE', 'api.storage.DatabaseStorage'),
     },
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
@@ -124,6 +125,12 @@ if _cors_origins:
 else:
     # Fallback: allow all (useful for local dev without env file)
     CORS_ALLOW_ALL_ORIGINS = True
+
+if DEBUG:
+    CORS_ALLOWED_ORIGIN_REGEXES = [
+        r'^http://localhost:\d+$',
+        r'^http://127\.0\.0\.1:\d+$',
+    ]
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -148,6 +155,18 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ],
     'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
+    'DEFAULT_THROTTLE_RATES': {
+        'contact': '5/hour',
+        'visit': '30/hour',
+    },
+}
+
+# Cache (in-memory for fast bootstrap API responses)
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'portfolio-cache',
+    }
 }
 
 # JWT
@@ -155,7 +174,7 @@ SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=24),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': False,
+    'BLACKLIST_AFTER_ROTATION': True,
 }
 
 # Email (Brevo SMTP)
@@ -163,6 +182,7 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp-relay.brevo.com')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)

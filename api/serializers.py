@@ -1,9 +1,30 @@
+import os
 from rest_framework import serializers
 from .models import (
     HeroSection, AboutSection, Skill, Project, Experience,
     Certificate, Testimonial, BlogPost, ContactMessage,
     SocialLink, SeoSettings, SiteSettings, Service
 )
+
+IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'}
+PDF_EXTS = {'.pdf'}
+VIDEO_EXTS = {'.mp4', '.webm'}
+
+
+def validate_uploaded_file(file_obj, allowed_exts, max_mb, label='File'):
+    if not file_obj:
+        return file_obj
+    ext = os.path.splitext(file_obj.name)[1].lower()
+    if ext not in allowed_exts:
+        raise serializers.ValidationError(
+            f'{label} must be one of: {", ".join(sorted(allowed_exts))}.'
+        )
+    max_bytes = max_mb * 1024 * 1024
+    if file_obj.size > max_bytes:
+        raise serializers.ValidationError(
+            f'{label} size must not exceed {max_mb} MB.'
+        )
+    return file_obj
 
 
 class HeroSectionSerializer(serializers.ModelSerializer):
@@ -14,6 +35,15 @@ class HeroSectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = HeroSection
         fields = '__all__'
+
+    def validate_profile_image(self, value):
+        return validate_uploaded_file(value, IMAGE_EXTS, 5, 'Profile image')
+
+    def validate_resume_file(self, value):
+        return validate_uploaded_file(value, PDF_EXTS, 10, 'Resume PDF')
+
+    def validate_video_file(self, value):
+        return validate_uploaded_file(value, VIDEO_EXTS, 50, 'Hero video')
 
     def get_profile_image_url(self, obj):
         if obj.profile_image:
@@ -47,6 +77,9 @@ class AboutSectionSerializer(serializers.ModelSerializer):
         model = AboutSection
         fields = '__all__'
 
+    def validate_profile_image(self, value):
+        return validate_uploaded_file(value, IMAGE_EXTS, 5, 'Profile image')
+
     def get_profile_image_url(self, obj):
         if obj.profile_image:
             request = self.context.get('request')
@@ -68,6 +101,9 @@ class ProjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Project
         fields = '__all__'
+
+    def validate_image(self, value):
+        return validate_uploaded_file(value, IMAGE_EXTS, 5, 'Project image')
 
     def get_image_url(self, obj):
         if obj.image:
@@ -91,6 +127,9 @@ class CertificateSerializer(serializers.ModelSerializer):
         model = Certificate
         fields = '__all__'
 
+    def validate_image(self, value):
+        return validate_uploaded_file(value, IMAGE_EXTS, 5, 'Certificate image')
+
     def get_image_url(self, obj):
         if obj.image:
             request = self.context.get('request')
@@ -106,6 +145,9 @@ class TestimonialSerializer(serializers.ModelSerializer):
     class Meta:
         model = Testimonial
         fields = '__all__'
+
+    def validate_avatar(self, value):
+        return validate_uploaded_file(value, IMAGE_EXTS, 5, 'Avatar image')
 
     def get_avatar_url(self, obj):
         if obj.avatar:
@@ -123,6 +165,9 @@ class BlogPostSerializer(serializers.ModelSerializer):
         model = BlogPost
         fields = '__all__'
 
+    def validate_cover_image(self, value):
+        return validate_uploaded_file(value, IMAGE_EXTS, 5, 'Cover image')
+
     def get_cover_image_url(self, obj):
         if obj.cover_image:
             request = self.context.get('request')
@@ -133,10 +178,16 @@ class BlogPostSerializer(serializers.ModelSerializer):
 
 
 class ContactMessageSerializer(serializers.ModelSerializer):
+    website = serializers.CharField(required=False, allow_blank=True, write_only=True)
+
     class Meta:
         model = ContactMessage
         fields = '__all__'
         read_only_fields = ['is_read', 'created_at']
+
+    def create(self, validated_data):
+        validated_data.pop('website', None)
+        return super().create(validated_data)
 
 
 class SocialLinkSerializer(serializers.ModelSerializer):
@@ -151,6 +202,9 @@ class SeoSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = SeoSettings
         fields = '__all__'
+
+    def validate_og_image(self, value):
+        return validate_uploaded_file(value, IMAGE_EXTS, 5, 'OG image')
 
     def get_og_image_url(self, obj):
         if obj.og_image:
