@@ -10,7 +10,7 @@ pythonpath = ["."]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-exclude = ["legacy_django", ".venv", "comparison"]
+exclude = [".venv"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
