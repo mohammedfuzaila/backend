@@ -40,6 +40,7 @@ def app_instance(test_db_url: str, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("DEBUG", "True")
     monkeypatch.setenv("EMAIL_HOST_USER", "")
     monkeypatch.setenv("EMAIL_HOST_PASSWORD", "")
+    monkeypatch.setenv("RESEND_API_KEY", "")
 
     get_settings.cache_clear()
     reset_engine(test_db_url)
