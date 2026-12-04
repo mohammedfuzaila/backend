@@ -1,6 +1,6 @@
 """Add section_content to site_settings and external media URLs to hero_sections.
 
-Revision ID: 0003_editable_copy_and_external_media
+Revision ID: 0003_editable_copy
 Revises: 0002_add_footer_tech_stack
 Create Date: 2026-12-04
 """
@@ -11,7 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "0003_editable_copy_and_external_media"
+revision: str = "0003_editable_copy"
 down_revision: Union[str, Sequence[str], None] = "0002_add_footer_tech_stack"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

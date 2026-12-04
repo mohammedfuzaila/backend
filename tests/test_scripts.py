@@ -174,3 +174,15 @@ def test_import_real_data_export_when_present(app_instance, db_session):
     raw_bytes = bytes(media.content)
     assert raw_bytes.startswith(b"%PDF-1.4")
     assert len(raw_bytes) > 1000
+
+
+def test_alembic_revision_ids_fit_varchar_32():
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    alembic_ini = Path(__file__).resolve().parents[1] / "alembic.ini"
+    scripts = ScriptDirectory.from_config(Config(str(alembic_ini)))
+    revisions = list(scripts.walk_revisions())
+    assert len(revisions) >= 3
+    for rev in revisions:
+        assert len(rev.revision) <= 32, f"{rev.revision} exceeds PostgreSQL VARCHAR(32)"
