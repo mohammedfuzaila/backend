@@ -3,7 +3,7 @@
 set -o errexit
 
 echo "=== Installing dependencies ==="
-pip install -r requirements.txt
+pip install --upgrade -r requirements.txt
 
 echo "=== Running Alembic database migrations ==="
 alembic upgrade head

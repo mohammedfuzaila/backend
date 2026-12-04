@@ -37,6 +37,10 @@ def test_settings_refuses_empty_secret_key_and_wildcard_cors():
 
 
 def test_root_redirect_and_health_endpoint(client: TestClient, admin_headers: dict[str, str]):
+    telemetry = getattr(client.app, "_native_telemetry", None)
+    if telemetry is not None:
+        assert telemetry.enabled() is False
+
     r_root = client.get("/", follow_redirects=False)
     assert r_root.status_code == 302
     assert r_root.headers["location"] == "/api/"

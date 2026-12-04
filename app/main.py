@@ -1,6 +1,8 @@
 """FastAPI application entrypoint preserving Django URL routes, middleware, and rate limiting."""
 
+import inspect
 import logging
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -36,12 +38,22 @@ def create_app() -> FastAPI:
     settings = get_settings()
     cors_origins = settings.cors_origins_list
 
-    application = FastAPI(
-        title="Fuzail Portfolio API",
-        version="2.0.0",
-        docs_url="/docs" if settings.DEBUG else None,
-        redoc_url=None,
-    )
+    fastapi_kwargs: dict[str, Any] = {
+        "title": "Fuzail Portfolio API",
+        "version": "2.0.0",
+        "docs_url": "/docs" if settings.DEBUG else None,
+        "redoc_url": None,
+    }
+    if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+        fastapi_kwargs["telemetry"] = {
+            "tracing": False,
+            "metrics": False,
+            "logs": False,
+            "operation_spans": False,
+            "auto_configure": False,
+        }
+
+    application = FastAPI(**fastapi_kwargs)
 
     application.state.limiter = limiter
 
