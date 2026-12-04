@@ -100,6 +100,7 @@ class SiteSettingsSchema(BaseModel):
     contact_location: str
     availability_text: str
     footer_bio: str
+    footer_tech_stack: str
     updated_at: datetime
 
 

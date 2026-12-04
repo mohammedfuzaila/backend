@@ -278,6 +278,12 @@ class SiteSettings(Base):
         default="Software Engineer & Python Full Stack Developer building scalable web, mobile, and AI-automated systems.",
         nullable=False,
     )
+    footer_tech_stack: Mapped[str] = mapped_column(
+        String(200),
+        default="React · FastAPI · Tailwind CSS",
+        server_default="React · FastAPI · Tailwind CSS",
+        nullable=False,
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )

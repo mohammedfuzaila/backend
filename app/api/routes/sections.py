@@ -273,6 +273,7 @@ async def patch_site_settings(
             "contact_location",
             "availability_text",
             "footer_bio",
+            "footer_tech_stack",
         },
         file_specs={},
         serializer=serialize_site_settings,

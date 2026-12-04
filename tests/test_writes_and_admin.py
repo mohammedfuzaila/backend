@@ -246,3 +246,29 @@ def test_admin_crud_singletons_and_multipart_collections(
     deleted = client.delete(f"/api/projects/{proj_id}/", headers=admin_headers)
     assert deleted.status_code == 204
     assert client.get(f"/api/projects/{proj_id}/", headers=admin_headers).status_code == 404
+
+    # Settings updates editable footer_tech_stack
+    settings_resp = client.patch(
+        "/api/settings/",
+        json={"footer_tech_stack": "React · FastAPI · Neon · Tailwind"},
+        headers=admin_headers,
+    )
+    assert settings_resp.status_code == 200
+    assert settings_resp.json()["footer_tech_stack"] == "React · FastAPI · Neon · Tailwind"
+
+    # Resource image clear via empty string
+    img_proj = client.post(
+        "/api/projects/",
+        files={"image": ("shot.png", b"\x89PNG\r\n\x1a\n" + b"0" * 32, "image/png")},
+        data={"title": "With Image", "description": "desc", "category": "web"},
+        headers=admin_headers,
+    )
+    assert img_proj.status_code == 201
+    assert img_proj.json()["image_url"] is not None
+    cleared_proj = client.patch(
+        f"/api/projects/{img_proj.json()['id']}/",
+        data={"image": ""},
+        headers=admin_headers,
+    )
+    assert cleared_proj.status_code == 200
+    assert cleared_proj.json()["image_url"] is None
