@@ -1,6 +1,5 @@
 """FastAPI application entrypoint preserving Django URL routes, middleware, and rate limiting."""
 
-import inspect
 import logging
 from typing import Any
 
@@ -44,16 +43,30 @@ def create_app() -> FastAPI:
         "docs_url": "/docs" if settings.DEBUG else None,
         "redoc_url": None,
     }
-    if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
-        fastapi_kwargs["telemetry"] = {
-            "tracing": False,
-            "metrics": False,
-            "logs": False,
-            "operation_spans": False,
-            "auto_configure": False,
-        }
+    telemetry_disabled = {
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+        "operation_spans": False,
+        "auto_configure": False,
+    }
+    try:
+        application = FastAPI(**fastapi_kwargs, telemetry=telemetry_disabled)
+    except TypeError:
+        application = FastAPI(**fastapi_kwargs)
 
-    application = FastAPI(**fastapi_kwargs)
+    # Guard against OTel/instrumentation wrappers that intercept FastAPI.__init__
+    # or preloaded older opentelemetry-api modules on hosting runtimes like Render.
+    raw_telemetry = getattr(application, "_telemetry", None)
+    if isinstance(raw_telemetry, dict):
+        raw_telemetry.update(telemetry_disabled)
+
+    native_telemetry = getattr(application, "_native_telemetry", None)
+    if native_telemetry is not None:
+        native_cfg = getattr(native_telemetry, "config", None)
+        if isinstance(native_cfg, dict):
+            native_cfg.update(telemetry_disabled)
+        native_telemetry.enabled = lambda: False
 
     application.state.limiter = limiter
 

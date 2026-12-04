@@ -60,6 +60,46 @@ def test_root_redirect_and_health_endpoint(client: TestClient, admin_headers: di
     assert "tables_found" in body
 
 
+def test_native_telemetry_stays_disabled_even_with_active_legacy_otel(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import fastapi
+    import opentelemetry._logs as otel_logs
+
+    from app.main import create_app
+
+    class ActiveLegacyProvider:
+        pass
+
+    orig_init = fastapi.FastAPI.__init__
+
+    def wrapped_init(self, *args, **kwargs):
+        kwargs.pop("telemetry", None)
+        return orig_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(fastapi.FastAPI, "__init__", wrapped_init)
+    monkeypatch.setattr(otel_logs, "get_logger_provider", lambda: ActiveLegacyProvider())
+    monkeypatch.setattr(otel_logs, "get_logger", lambda name: None)
+
+    app = create_app()
+    telemetry = getattr(app, "_native_telemetry", None)
+    if telemetry is not None:
+        assert telemetry.enabled() is False
+
+    with TestClient(app) as tc:
+        assert tc.get("/api/robots.txt").status_code == 200
+        assert (
+            tc.options(
+                "/api/seo/",
+                headers={
+                    "Origin": "https://fuzailscript.netlify.app",
+                    "Access-Control-Request-Method": "GET",
+                },
+            ).status_code
+            == 200
+        )
+
+
 def test_singletons_return_204_when_empty_and_200_when_active(
     client: TestClient, db_session: Session
 ):
