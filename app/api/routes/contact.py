@@ -4,8 +4,8 @@ import json
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
-from sqlalchemy import select
+from pydantic import BaseModel, ValidationError
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -166,3 +166,35 @@ def mark_message_read(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={"error": str(exc)},
         )
+
+
+class BulkMessageIdsRequest(BaseModel):
+    ids: list[int]
+
+
+@router.post("/admin/messages/mark-all-read/")
+def mark_all_messages_read(
+    _admin: AdminUser = Depends(require_authenticated_admin),
+    db: Session = Depends(get_db),
+):
+    result = db.execute(
+        update(ContactMessage)
+        .where(ContactMessage.is_read.is_(False))
+        .values(is_read=True)
+    )
+    db.commit()
+    return {"updated_count": int(result.rowcount or 0)}
+
+
+@router.post("/admin/messages/bulk-delete/")
+def bulk_delete_messages(
+    payload: BulkMessageIdsRequest,
+    _admin: AdminUser = Depends(require_authenticated_admin),
+    db: Session = Depends(get_db),
+):
+    clean_ids = [int(i) for i in payload.ids if isinstance(i, int)]
+    if not clean_ids:
+        return {"deleted_count": 0}
+    result = db.execute(delete(ContactMessage).where(ContactMessage.id.in_(clean_ids)))
+    db.commit()
+    return {"deleted_count": int(result.rowcount or 0)}

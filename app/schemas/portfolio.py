@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 def format_media_url(path_value: str | None, base_url: str = "") -> str | None:
@@ -101,18 +101,29 @@ class SiteSettingsSchema(BaseModel):
     availability_text: str
     footer_bio: str
     footer_tech_stack: str
+    section_content: dict[str, Any] = Field(default_factory=dict)
     updated_at: datetime
 
 
 def serialize_hero(obj: Any, base_url: str = "") -> dict[str, Any]:
-    profile_url = format_media_url(obj.profile_image, base_url)
-    resume_url = format_media_url(obj.resume_file, base_url)
-    video_url = format_media_url(obj.video_file, base_url)
+    ext_image = (getattr(obj, "external_image_url", "") or "").strip()
+    ext_resume = (getattr(obj, "external_resume_url", "") or "").strip()
+    ext_video = (getattr(obj, "external_video_url", "") or "").strip()
+
+    profile_url = ext_image or format_media_url(obj.profile_image, base_url)
+    resume_url = ext_resume or format_media_url(obj.resume_file, base_url)
+    video_url = ext_video or format_media_url(obj.video_file, base_url)
     return {
         "id": obj.id,
         "profile_image_url": profile_url,
         "resume_file_url": resume_url,
         "video_file_url": video_url,
+        "external_image_url": ext_image,
+        "external_resume_url": ext_resume,
+        "external_video_url": ext_video,
+        "uploaded_profile_image_url": format_media_url(obj.profile_image, base_url),
+        "uploaded_resume_file_url": format_media_url(obj.resume_file, base_url),
+        "uploaded_video_file_url": format_media_url(obj.video_file, base_url),
         "name": obj.name,
         "tagline": obj.tagline,
         "subtitle": obj.subtitle,
@@ -172,6 +183,7 @@ def serialize_seo(obj: Any, base_url: str = "") -> dict[str, Any]:
 
 def serialize_site_settings(obj: Any) -> dict[str, Any]:
     data = SiteSettingsSchema.model_validate(obj).model_dump(mode="json")
+    data["section_content"] = data.get("section_content") or {}
     data["updated_at"] = iso_dt(obj.updated_at)
     return data
 

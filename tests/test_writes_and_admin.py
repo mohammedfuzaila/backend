@@ -199,13 +199,44 @@ def test_admin_crud_singletons_and_multipart_collections(
     assert hero_resp.json()["show_open_to_work"] is False
     assert hero_resp.json()["impact_metrics"] == [{"value": "99%", "label": "Uptime"}]
 
-    # Project CRUD + PUT/PATCH/DELETE + validation errors
-    bad_choice = client.post(
-        "/api/projects/",
-        json={"title": "P1", "description": "desc", "category": "invalid_cat"},
+    # Skill custom categories + bulk category rename
+    custom_skill = client.post(
+        "/api/skills/",
+        json={"name": "AWS Lambda", "category": "Cloud & AWS", "level": 88},
         headers=admin_headers,
     )
-    assert bad_choice.status_code == 400
+    assert custom_skill.status_code == 201
+    assert custom_skill.json()["category"] == "Cloud & AWS"
+
+    blank_skill_cat = client.post(
+        "/api/skills/",
+        json={"name": "BadCat", "category": "   "},
+        headers=admin_headers,
+    )
+    assert blank_skill_cat.status_code == 400
+
+    renamed_skill_cat = client.post(
+        "/api/skills/rename-category/",
+        json={"old_category": "Cloud & AWS", "new_category": "Cloud Native"},
+        headers=admin_headers,
+    )
+    assert renamed_skill_cat.status_code == 200
+    assert renamed_skill_cat.json()["updated_count"] == 1
+    assert client.get(f"/api/skills/{custom_skill.json()['id']}/").json()["category"] == "Cloud Native"
+
+    # Experience type choice validator still rejects unknown types, while Project allows custom categories
+    bad_exp_type = client.post(
+        "/api/experience/",
+        json={
+            "type": "invalid_type",
+            "role": "Dev",
+            "company": "Acme",
+            "duration": "2026",
+            "description": "desc",
+        },
+        headers=admin_headers,
+    )
+    assert bad_exp_type.status_code == 400
 
     proj = client.post(
         "/api/projects/",
@@ -213,12 +244,21 @@ def test_admin_crud_singletons_and_multipart_collections(
             "title": "TokenX",
             "description": "Queue SaaS",
             "tech_tags": json.dumps(["FastAPI", "React"]),
-            "category": "saas",
+            "category": "AI Agents",
         },
         headers=admin_headers,
     )
     assert proj.status_code == 201
+    assert proj.json()["category"] == "AI Agents"
     proj_id = proj.json()["id"]
+
+    renamed_proj_cat = client.post(
+        "/api/projects/rename-category/",
+        json={"old_category": "AI Agents", "new_category": "saas"},
+        headers=admin_headers,
+    )
+    assert renamed_proj_cat.status_code == 200
+    assert renamed_proj_cat.json()["updated_count"] == 1
 
     patched = client.patch(
         f"/api/projects/{proj_id}/",
@@ -247,14 +287,79 @@ def test_admin_crud_singletons_and_multipart_collections(
     assert deleted.status_code == 204
     assert client.get(f"/api/projects/{proj_id}/", headers=admin_headers).status_code == 404
 
-    # Settings updates editable footer_tech_stack
+    # Settings updates editable footer_tech_stack & section_content
     settings_resp = client.patch(
         "/api/settings/",
-        json={"footer_tech_stack": "React · FastAPI · Neon · Tailwind"},
+        json={
+            "footer_tech_stack": "React · FastAPI · Neon · Tailwind",
+            "section_content": {
+                "brand_name": "fuzaildev",
+                "skills_title": "Core Stack",
+            },
+        },
         headers=admin_headers,
     )
     assert settings_resp.status_code == 200
     assert settings_resp.json()["footer_tech_stack"] == "React · FastAPI · Neon · Tailwind"
+    assert settings_resp.json()["section_content"] == {
+        "brand_name": "fuzaildev",
+        "skills_title": "Core Stack",
+    }
+
+    # Hero external CDN URLs override media URLs & validate unsafe scheme
+    bad_ext_hero = client.patch(
+        "/api/hero/",
+        json={"external_video_url": "javascript:alert(1)"},
+        headers=admin_headers,
+    )
+    assert bad_ext_hero.status_code == 400
+
+    ext_hero = client.patch(
+        "/api/hero/",
+        json={
+            "external_video_url": "https://cdn.example.com/intro.mp4",
+            "external_resume_url": "https://cdn.example.com/resume.pdf",
+        },
+        headers=admin_headers,
+    )
+    assert ext_hero.status_code == 200
+    assert ext_hero.json()["video_file_url"] == "https://cdn.example.com/intro.mp4"
+    assert ext_hero.json()["resume_file_url"] == "https://cdn.example.com/resume.pdf"
+
+    # Admin bulk message actions + JSON backup restore
+    for idx in range(2):
+        client.post(
+            "/api/contact/",
+            json={
+                "name": f"Sender {idx}",
+                "email": f"s{idx}@example.com",
+                "subject": "Hi",
+                "message": "Bulk test message",
+            },
+        )
+    all_msgs = client.get("/api/contact/", headers=admin_headers).json()
+    assert len(all_msgs) >= 2
+    assert client.post("/api/admin/messages/mark-all-read/", headers=admin_headers).json()["updated_count"] >= 2
+    bulk_del = client.post(
+        "/api/admin/messages/bulk-delete/",
+        json={"ids": [m["id"] for m in all_msgs[:2]]},
+        headers=admin_headers,
+    )
+    assert bulk_del.status_code == 200
+    assert bulk_del.json()["deleted_count"] == 2
+
+    restore_resp = client.post(
+        "/api/admin/backup/restore/",
+        json={
+            "settings": {"footer_tech_stack": "Restored Stack"},
+            "skills": [{"name": "Docker", "category": "Containers", "level": 85}],
+        },
+        headers=admin_headers,
+    )
+    assert restore_resp.status_code == 200
+    assert "settings" in restore_resp.json()["restored_sections"]
+    assert restore_resp.json()["created"] >= 1
+    assert client.get("/api/settings/").json()["footer_tech_stack"] == "Restored Stack"
 
     # Resource image clear via empty string
     img_proj = client.post(

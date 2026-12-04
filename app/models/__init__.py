@@ -11,6 +11,7 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Text,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -74,6 +75,15 @@ class HeroSection(Base):
     resume_file: Mapped[str | None] = mapped_column(String(255), nullable=True)
     profile_image: Mapped[str | None] = mapped_column(String(255), nullable=True)
     video_file: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    external_resume_url: Mapped[str] = mapped_column(
+        String(500), default="", server_default="", nullable=False
+    )
+    external_video_url: Mapped[str] = mapped_column(
+        String(500), default="", server_default="", nullable=False
+    )
+    external_image_url: Mapped[str] = mapped_column(
+        String(500), default="", server_default="", nullable=False
+    )
     cta_primary_text: Mapped[str] = mapped_column(String(100), default="Explore Projects", nullable=False)
     cta_secondary_text: Mapped[str] = mapped_column(String(100), default="Download Resume", nullable=False)
     show_open_to_work: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -282,6 +292,12 @@ class SiteSettings(Base):
         String(200),
         default="React · FastAPI · Tailwind CSS",
         server_default="React · FastAPI · Tailwind CSS",
+        nullable=False,
+    )
+    section_content: Mapped[dict] = mapped_column(
+        JSON,
+        default=dict,
+        server_default=text("'{}'"),
         nullable=False,
     )
     updated_at: Mapped[datetime] = mapped_column(

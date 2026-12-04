@@ -5,7 +5,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
+from pydantic import BaseModel, Field
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -40,19 +41,12 @@ from app.services.uploads import (
 )
 from app.storage.postgres import PostgresMediaStorage
 
-SKILL_CATEGORIES = {
-    "languages",
-    "backend",
-    "frontend",
-    "database",
-    "ai_qa",
-    "mobile",
-    "devops",
-    "tools",
-    "uiux",
-}
-PROJECT_CATEGORIES = {"saas", "fullstack", "web", "mobile", "backend", "ui", "other"}
 EXPERIENCE_TYPES = {"work", "education"}
+
+
+class RenameCategoryRequest(BaseModel):
+    old_category: str = Field(..., min_length=1, max_length=100)
+    new_category: str = Field(..., min_length=1, max_length=100)
 
 
 @dataclass(slots=True)
@@ -67,6 +61,8 @@ class ResourceSpec:
     visibility_field: str = "is_active"
     filter_fields: tuple[str, ...] = ()
     choice_validators: dict[str, set[str]] = field(default_factory=dict)
+    max_lengths: dict[str, int] = field(default_factory=dict)
+    supports_category_rename: bool = False
     file_specs: dict[str, tuple[str, set[str], int, str]] = field(default_factory=dict)
 
 
@@ -80,7 +76,8 @@ SPECS: dict[str, ResourceSpec] = {
         required_fields={"name", "category"},
         order_by=(Skill.order.asc(), Skill.name.asc()),
         filter_fields=("category", "is_active"),
-        choice_validators={"category": SKILL_CATEGORIES},
+        max_lengths={"category": 50},
+        supports_category_rename=True,
     ),
     "projects": ResourceSpec(
         prefix="projects",
@@ -105,7 +102,8 @@ SPECS: dict[str, ResourceSpec] = {
         required_fields={"title", "description"},
         order_by=(Project.is_featured.desc(), Project.order.asc(), Project.created_at.desc()),
         filter_fields=("category", "is_featured", "is_active"),
-        choice_validators={"category": PROJECT_CATEGORIES},
+        max_lengths={"category": 50},
+        supports_category_rename=True,
         file_specs={"image": ("projects", IMAGE_EXTS, 5, "Project image")},
     ),
     "experience": ResourceSpec(
@@ -168,6 +166,8 @@ SPECS: dict[str, ResourceSpec] = {
         order_by=(BlogPost.created_at.desc(),),
         visibility_field="is_published",
         filter_fields=("is_published", "category"),
+        max_lengths={"category": 100},
+        supports_category_rename=True,
         file_specs={"cover_image": ("blogs", IMAGE_EXTS, 5, "Cover image")},
     ),
     "social-links": ResourceSpec(
@@ -223,6 +223,17 @@ def _validate_data(spec: ResourceSpec, data: dict[str, Any], require_all: bool) 
         if field_name in data and data[field_name] is not None:
             if data[field_name] not in allowed_choices:
                 errors[field_name] = [f'"{data[field_name]}" is not a valid choice.']
+
+    if "category" in data and data["category"] is not None:
+        cleaned_cat = str(data["category"]).strip()
+        if not cleaned_cat:
+            errors["category"] = ["Category cannot be empty."]
+        else:
+            max_cat_len = spec.max_lengths.get("category", 50)
+            if len(cleaned_cat) > max_cat_len:
+                errors["category"] = [f"Category must be {max_cat_len} characters or fewer."]
+            else:
+                data["category"] = cleaned_cat
 
     if errors:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=errors)
@@ -330,6 +341,41 @@ def build_resource_router(spec: ResourceSpec) -> APIRouter:
         return await _write_resource(
             spec=spec, request=request, db=db, instance=None, partial=False
         )
+
+    if spec.supports_category_rename:
+
+        @r.post("/rename-category/")
+        def rename_category(
+            payload: RenameCategoryRequest,
+            _admin: AdminUser = Depends(require_authenticated_admin),
+            db: Session = Depends(get_db),
+        ):
+            old_cat = payload.old_category.strip()
+            new_cat = payload.new_category.strip()
+            max_cat_len = spec.max_lengths.get("category", 50)
+            if not old_cat or not new_cat:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"category": ["Both existing and new category names are required."]},
+                )
+            if len(new_cat) > max_cat_len:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"category": [f"Category must be {max_cat_len} characters or fewer."]},
+                )
+
+            result = db.execute(
+                update(spec.model)
+                .where(spec.model.category == old_cat)
+                .values(category=new_cat)
+            )
+            db.commit()
+            clear_portfolio_cache()
+            return {
+                "old_category": old_cat,
+                "new_category": new_cat,
+                "updated_count": int(result.rowcount or 0),
+            }
 
     @r.get("/{item_id}/")
     def get_item(

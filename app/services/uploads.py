@@ -26,6 +26,8 @@ JSON_LIST_FIELDS = {
     "features",
 }
 
+JSON_DICT_FIELDS = {"section_content"}
+
 BOOL_FIELDS = {
     "show_open_to_work",
     "is_active",
@@ -90,6 +92,22 @@ def _coerce_form_value(key: str, raw: str) -> Any:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={key: ["Expected a JSON list."]},
+            )
+        return parsed
+    if key in JSON_DICT_FIELDS:
+        if raw.strip() == "":
+            return {}
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={key: ["Value must be valid JSON."]},
+            ) from exc
+        if not isinstance(parsed, dict):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={key: ["Expected a JSON object."]},
             )
         return parsed
     return raw
